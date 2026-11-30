@@ -1,7 +1,7 @@
 /**
  * Nationalities offered on the sign-in form (ISO 3166-1 alpha-2 code and English name), sorted by name.
  * The choice is recorded with the declaration; it is not checked against the roster.
- * Plain data with no imports, so the browser and the API (functions/) share one list.
+ * Plain data with no imports, so the browser and the API share one list (the Django API reads this file: records/countries.py).
  */
 export const COUNTRIES: ReadonlyArray<readonly [code: string, name: string]> = [
   ['AF', "Afghanistan"],

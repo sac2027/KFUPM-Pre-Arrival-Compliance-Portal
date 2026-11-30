@@ -6,7 +6,7 @@ import { defineConfig } from '@playwright/test';
 const SANDBOX_CHROMIUM = '/opt/pw-browsers/chromium';
 const executablePath = process.env.PW_CHROMIUM_PATH ?? (existsSync(SANDBOX_CHROMIUM) ? SANDBOX_CHROMIUM : undefined);
 const launchOptions = { ...(executablePath ? { executablePath } : {}), args: ['--no-sandbox'] };
-const PROD = 'http://127.0.0.1:8788'; // the production build served by the local Pages dev server, with the API and local D1/R2
+const PROD = 'http://127.0.0.1:8788'; // the production build served by Django, with the API and the local databases and documents
 const DEV = 'http://127.0.0.1:5174'; // the dev server: has the worst-case toggle (break-ui)
 
 const sizes = [
@@ -27,7 +27,7 @@ export default defineConfig({
       url: `${PROD}/api/health`,
       reuseExistingServer: true,
       timeout: 180_000,
-      env: { WRANGLER_SEND_METRICS: 'false', NO_PROXY: '*', no_proxy: '*' },
+      env: { NO_PROXY: '*', no_proxy: '*' },
     },
     {
       command: 'npm run dev -- --host 127.0.0.1 --port 5174 --strictPort',

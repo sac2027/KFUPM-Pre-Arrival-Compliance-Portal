@@ -12,7 +12,7 @@ test('the whole flow runs under the production CSP with no violations and no con
   const s = L;
   const problems: string[] = [];
 
-  // `vite preview` does not read _headers, so add the policy the way Cloudflare will.
+  // Django already sends this policy; setting it here as well keeps the test honest if a server ever drops it.
   await page.route('**/*', async (route) => {
     if (route.request().resourceType() !== 'document') return route.continue();
     const response = await route.fetch();

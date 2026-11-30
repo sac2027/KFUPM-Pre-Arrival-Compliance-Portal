@@ -1,7 +1,7 @@
 /**
  * Submissions: POST /api/submissions records the declaration for the student the session belongs to;
  * PUT …/document stores the browser-rendered PDF and emails it; the other two read that same stored file.
- * (functions/api/submissions/*). The server re-validates everything and decides whose record it is.
+ * (records/views.py, Django). The server re-validates everything and decides whose record it is.
  */
 import { shouldFailOnce } from '../dev/worstCase';
 import { api } from './http';

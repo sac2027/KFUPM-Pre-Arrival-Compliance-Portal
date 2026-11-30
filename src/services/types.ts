@@ -1,5 +1,5 @@
 /**
- * Contracts between the UI and the API (functions/api). The browser clients live in authService.ts and
+ * Contracts between the UI and the API (records/views.py, Django). The browser clients live in authService.ts and
  * dbService.ts; the mocks (*.mock.ts) exist for component tests.
  */
 import type { TermId } from '../lib/termsSchema';

@@ -1,6 +1,6 @@
 /**
  * Sign-in: the browser sends the name, email and passport number to POST /api/verify, which checks them against the
- * roster (functions/api/verify.ts) and answers with a session for the verified student or one generic refusal.
+ * roster (records/views.py, Django) and answers with a session for the verified student or one generic refusal.
  * Nothing typed is logged, stored or put in a URL.
  */
 import { shouldFailOnce } from '../dev/worstCase';

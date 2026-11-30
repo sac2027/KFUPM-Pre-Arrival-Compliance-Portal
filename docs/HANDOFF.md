@@ -1,15 +1,16 @@
 # Hand-off guide
 
 For Student Affairs staff (wording), KFUPM IT (systems and deployment), and whoever maintains this next.
-For the step-by-step Cloudflare setup and account hand-over, see `docs/HANDOVER.md`.
+For the step-by-step server setup and hand-over, see `docs/HANDOVER.md`.
 
 ## What this is
 
-A static single-page app (Vite, React, TypeScript) served by Cloudflare. A student goes through four steps:
+A single-page app (Vite, React, TypeScript) served, together with its API, by a Django application. A student goes
+through four steps:
 **sign in** (full name, email, nationality, passport number) → **confirm five terms** → **sign** (draw, or upload an image)
 → **receipt** (reference number, and a printable signed declaration). Everything the student types stays in the
 browser's memory; nothing is written to storage, URLs or logs. The two places that talk to the outside world are
-deliberately small and replaceable (section 3), and are mocks today.
+deliberately small and replaceable (section 3).
 
 ## 1. For Student Affairs staff: editing the wording
 
@@ -47,16 +48,19 @@ Labels, buttons and error messages are in `src/i18n/en.json`. `{n}` style placeh
 
 ## 3. For IT: the systems behind the form
 
-Phase 2 replaced the mocks with real services, all on Cloudflare. `docs/HANDOVER.md` is the step-by-step walkthrough
-for creating them and handing the account over; this section is the map.
+The back end is a Django project (`manage.py`, `portal/`, `roster/`, `records/`). It replaced the earlier Cloudflare
+Pages Functions, D1 and R2 with the same API, so the browser code did not change. `docs/HANDOVER.md` is the step-by-step
+walkthrough for running it; this section is the map.
 
 | Piece | Where | What it holds |
 | --- | --- | --- |
-| Roster | D1 `pacf-roster`, table `students` | Who may sign in: passport number (key), name as in the passport, the student's own email, programme. Imported from CSV with `npm run roster:import`. |
-| Records | D1 `pacf-records`, table `submissions` | One row per signed declaration: name, **last four of the passport only**, email, nationality, the five term ids, signature and PDF keys, timestamps, email status. Also `sessions`, `verify_attempts` and the `outbox` (log-mode email). |
-| Documents | R2 `pacf-documents` | `submissions/<id>/declaration.pdf` and `signature.png`. |
-| API | `functions/api/` (Pages Functions) | `POST /verify`, `POST /submissions`, `PUT /submissions/:id/document`, `POST …/resend-email`, `GET …/document.pdf`, `GET /health`. |
-| Email | `functions/lib/email.ts` | Resend (HTTP API) when `EMAIL_MODE=resend`; otherwise the outbox table. Microsoft Graph is the natural institutional replacement: one driver function. |
+| Roster | `roster/` app, database `roster`, table `students` | Who may sign in: passport number (key), name as in the passport, the student's own email, programme. Imported from CSV with `manage.py import_roster` (`npm run roster:import -- file.csv`), or edited in the staff admin. |
+| Records | `records/` app, database `default`, table `submissions` | One row per signed declaration: name, **last four of the passport only**, email, nationality, the five term ids, signature and PDF keys, timestamps, email status. Also `sessions`, `verify_attempts` and the `outbox` (log-mode email). |
+| Documents | `DATA_DIR/documents` (Django storage `documents`) | `submissions/<id>/declaration.pdf` and `signature.png`. Never served by URL. |
+| API | `records/views.py`, `records/urls.py` | `POST /api/verify`, `POST /api/submissions`, `PUT /api/submissions/:id/document`, `POST …/resend-email`, `GET …/document.pdf`, `GET /api/health`. |
+| Email | `records/mailer.py` | KFUPM's mail relay when `EMAIL_MODE=smtp`, Resend (HTTP API) when `resend`; otherwise the outbox table. Microsoft Graph would be one more driver function. |
+| Page and files | `portal/views.py`, `portal/static.py` | Serves `dist/` (the Vite build) with the security headers and caching rules from `public/_headers`. |
+| Staff admin | `/admin/` | Read-only submissions and outbox, editable roster. |
 
 Rules the API enforces regardless of the browser: all four sign-in factors must match an active roster row (one generic
 refusal, failures throttled per passport and per IP); a session lasts 30 minutes and records one submission; exactly the
@@ -68,20 +72,21 @@ replace its body; nothing in the browser changes.
 
 ## 4. Deploying
 
-The Pages project builds from Git on every push (build `npm run build`, output `dist`). Bindings come from
-`wrangler.jsonc`; secrets are set in the Pages project (see `docs/HANDOVER.md` §5). Before the first real deployment run
+Build the page (`npm run build` → `dist/`), apply migrations, and restart Gunicorn: the exact commands are in
+`docs/HANDOVER.md` §6. Settings and secrets are environment variables (§3 there). Before the first real deployment run
 `npm run release:check` locally; it stays red until the wording and links in section 1 are resolved.
 
 ## 5. Tests
 
 | Command | What it covers |
 | --- | --- |
-| `npm run verify` | Types, lint, ~200 unit tests, terms-file schema; includes a test that builds the production bundle and proves none of the stress-test tooling ships |
-| `npm run test:e2e` | ~280 real-browser tests against the local API and databases (`wrangler pages dev`): English, 320 / 360 / 768 / 1280 / 1920 px, keyboard only, accessibility (axe), sign-in refusals and throttling, failure and retry of every network step, the stored and emailed PDF (byte-identical to the download), the printed PDF, the security policy |
+| `npm run verify` | Types, lint, ~220 browser unit tests, ~55 Django tests (`npm run test:api`: matching, throttling, tokens, validation, email, every API endpoint, the headers), terms-file schema; includes a test that builds the production bundle and proves none of the stress-test tooling ships |
+| `npm run test:e2e` | ~280 real-browser tests against the local Django server and databases: English, 320 / 360 / 768 / 1280 / 1920 px, keyboard only, accessibility (axe), sign-in refusals and throttling, failure and retry of every network step, the stored and emailed PDF (byte-identical to the download), the printed PDF, the security policy |
 | `npm run release:check` | Both of the above, the strict wording gate, and a production build |
 
-The browser tests need Chromium (`npx playwright install chromium`), `poppler-utils` (they read the generated PDF) and a
-`.dev.vars` file (`cp .dev.vars.example .dev.vars`). To see the stress data, run `npm run dev` with `npm run dev:api`
+Everything needs the Python environment (`python3 -m venv .venv && .venv/bin/pip install -r requirements.txt`) and a
+`.env` file (`cp .env.example .env`). The browser tests also need Chromium (`npx playwright install chromium`) and
+`poppler-utils` (they read the generated PDF). To see the stress data, run `npm run dev` with `npm run dev:api`
 in another terminal and open `/?data=worst`; `?fail=login|submit|document` makes the next such call fail once.
 
 ## 6. Brand assets and fonts
@@ -100,14 +105,14 @@ in another terminal and open `/?data=worst`; `?fail=login|submit|document` makes
 - [ ] Verify the three links open the right documents; set each `status` to `verified`. The docx notes the Ministry of
       Interior link as not working; the alternative URL is recorded in the `note` field.
 - [ ] Replace the seal with the official artwork.
-- [ ] Follow `docs/HANDOVER.md`: create the databases and bucket, set the secrets, import the real roster (the four test
-      students are the only ones who can sign in until then).
-- [ ] Email: verify the KFUPM domain in Resend (IT adds three DNS records) so messages come from the deanship address and
-      reach everyone; until then only the Resend account's own address receives mail.
+- [ ] Follow `docs/HANDOVER.md`: set up the server, the settings and secrets, create the databases, import the real roster
+      (the four test students are the only ones who can sign in until then).
+- [ ] Email: point `EMAIL_MODE=smtp` at KFUPM's mail relay (or verify the KFUPM domain in Resend) so messages come from
+      the deanship address and reach everyone.
 - [ ] Decide the open questions in `docs/qa/break-ui.md` (Back button and reload behaviour, and the others listed there).
 - [ ] `npm run release:check` passes (the strict wording gate stays red until the items above are done).
 - [ ] Confirm the repository is private.
-- [ ] Attach the domain and deploy.
+- [ ] Point the domain at the server (HTTPS) and deploy.
 
 ## 8. Where things are
 
@@ -116,4 +121,7 @@ src/data/compliance-terms.json   all policy wording and links          src/featu
 src/i18n/                        interface text (English)              src/services/   the two replaceable files
 src/lib/                         validation, formatting, signatures    src/styles/     tokens, shell, forms, print
 public/_headers                  security headers and caching          docs/           plan, design, audits
+portal/                          Django settings, page and file serving
+roster/                          who may sign: model, matching rules, CSV import
+records/                         who signed: models, API views, email, export and SQL commands
 ```

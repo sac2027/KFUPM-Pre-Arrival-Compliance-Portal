@@ -1,6 +1,7 @@
-# Cloudflare Workers static assets: https://developers.cloudflare.com/workers/static-assets/headers/
-# Rules that match the same path are merged, and a header set by two rules is joined with a comma,
-# so Cache-Control is deliberately NOT set on /* (the HTML keeps Cloudflare's default revalidation).
+# Security headers and caching for the app, applied by Django (portal/headers.py) to the page and every file in dist/.
+# Format: a path pattern (`*` matches anything), then indented `Header: value` lines. Rules that match the same path are
+# merged, and a header set by two rules is joined with a comma, so Cache-Control is deliberately NOT set on /*
+# (the HTML revalidates on every visit).
 
 /*
   Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'

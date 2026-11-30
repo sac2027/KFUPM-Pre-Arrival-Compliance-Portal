@@ -1,0 +1,6 @@
+# Python dependencies of the Django backend (Python 3.10+). Install into a virtual environment:
+#   python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+Django>=5.2,<5.3        # LTS, supported until April 2028
+PyJWT>=2.9,<3           # HS256 session tokens
+whitenoise>=6.7,<7      # serves the Vite build (dist/) with the headers in public/_headers
+gunicorn>=23            # production WSGI server (Linux); `manage.py runserver` is used for development and tests

@@ -2,14 +2,9 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { sql } from './db';
 import { confirmAllTerms, drawSignature, fillLogin, L, signatureInkAboveLine } from './helpers';
 import { STUDENTS } from './students';
-
-/** Reads the local records database the way an administrator would. */
-function sql<T>(query: string): T[] {
-  const out = execFileSync('npx', ['wrangler', 'd1', 'execute', 'pacf-records', '--local', '--json', '--command', query], { encoding: 'utf8', env: { ...process.env, WRANGLER_SEND_METRICS: 'false' } });
-  return JSON.parse(out.slice(out.indexOf('[')))[0].results as T[];
-}
 
 async function toDone(page: Page, creds = STUDENTS.mai, query = '') {
   const s = L;

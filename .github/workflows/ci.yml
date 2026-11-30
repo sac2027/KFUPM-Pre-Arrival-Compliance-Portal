@@ -14,13 +14,17 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
       - run: npm ci
-      # Unit tests, types, lint, and the terms-file schema.
+      - run: python -m venv .venv && .venv/bin/pip install -r requirements.txt
+      - run: cp .env.example .env
+      # Types, lint, unit tests (browser and Django), and the terms-file schema.
       - run: npm run verify
-      # The end-to-end suite drives a real browser and checks the generated PDF text.
+      - run: .venv/bin/python manage.py makemigrations --check --dry-run
+      # The end-to-end suite drives a real browser against Django and checks the generated PDF text.
       - run: sudo apt-get update && sudo apt-get install -y poppler-utils
       - run: npx playwright install --with-deps chromium
-      - run: cp .dev.vars.example .dev.vars
       - run: npm run test:e2e
-        env:
-          WRANGLER_SEND_METRICS: 'false'

@@ -1,3 +1,6 @@
+> **Note:** this map predates the move of the back end from Cloudflare Pages Functions (`functions/`) to Django
+> (`portal/`, `roster/`, `records/`). The browser side (`src/`) is unchanged; for the server side read docs/HANDOFF.md §3.
+
 # Architecture map
 
 A snapshot (2026-11-02, phase 2) of how `src/`, `functions/` and `scripts/` fit together, built with graphify from

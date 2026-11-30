@@ -1,15 +1,18 @@
 node_modules
 dist
-.wrangler
-.dev.vars
 test-results
 playwright-report
 *.log
 .DS_Store
 .taste-skill
-.dev.vars
-.wrangler
 export
+
+# Django backend: the virtual environment, local settings, and the local databases and documents
+.venv
+.env
+var
+__pycache__
+*.pyc
 
 # graphify working caches (the architecture map lives in docs/architecture)
 **/graphify-out/

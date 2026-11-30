@@ -1,6 +1,6 @@
-import { execFileSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
 import type { APIRequestContext } from '@playwright/test';
+import { sql } from './db';
 import { STUDENTS } from './students';
 
 const onlyDesktop = (info: { project: { name: string } }) => test.skip(info.project.name !== 'desktop-1280', 'not viewport dependent');
@@ -17,11 +17,7 @@ async function token(request: APIRequestContext, who = STUDENTS.eyad): Promise<s
 /** Reads the local records database the way an administrator would. */
 function dbRow(reference: string): Record<string, unknown> {
   expect(reference).toMatch(/^PACF-\d{4}-[A-HJ-NP-Z2-9]{6}$/);
-  const out = execFileSync('npx', ['wrangler', 'd1', 'execute', 'pacf-records', '--local', '--json', '--command', `SELECT * FROM submissions WHERE reference_number = '${reference}'`], {
-    encoding: 'utf8',
-    env: { ...process.env, WRANGLER_SEND_METRICS: 'false' },
-  });
-  return (JSON.parse(out.slice(out.indexOf('[')))[0].results as Record<string, unknown>[])[0]!;
+  return sql(`SELECT * FROM submissions WHERE reference_number = '${reference}'`)[0]!;
 }
 
 test.describe('POST /api/submissions', () => {
